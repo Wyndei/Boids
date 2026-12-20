@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://u8dagma0r8sd"]
+
+[ext_resource type="Shader" uid="uid://baqtasvjqddp0" path="res://sim3d/model/Fih.gdshader" id="1_b2w5p"]
+[ext_resource type="Texture2D" uid="uid://bych8hr5lidum" path="res://sim3d/model/fih.jpg" id="2_oficw"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_b2w5p")
+shader_parameter/image_texture = ExtResource("2_oficw")
+shader_parameter/swim_speed = 1.0
+shader_parameter/rotate_amount = 1.0
+shader_parameter/tail_amount = 1.0
+shader_parameter/tail_pivot = 0.5

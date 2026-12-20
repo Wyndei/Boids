@@ -1,0 +1,35 @@
+[gd_resource type="Environment" format=3 uid="uid://cavwmwx35rx3q"]
+
+[ext_resource type="Shader" uid="uid://bo5yo45dxckjy" path="res://sim3d/Env/DefaultSkyShader.gdshader" id="1_wl0em"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_prixj"]
+shader = ExtResource("1_wl0em")
+shader_parameter/horizonColor = Color(0.28182703, 0.72700197, 0.9633278, 1)
+shader_parameter/skyColor = Color(0.16372123, 0.39789602, 1, 1)
+shader_parameter/sunColor = Color(0.94, 0.7363333, 0, 1)
+
+[sub_resource type="Sky" id="Sky_ew2sa"]
+sky_material = SubResource("ShaderMaterial_prixj")
+
+[resource]
+background_mode = 2
+background_color = Color(0.250431, 0.2678, 0.340991, 1)
+sky = SubResource("Sky_ew2sa")
+ambient_light_source = 2
+ambient_light_color = Color(0.7178, 0.73041, 0.97, 1)
+tonemap_mode = 3
+tonemap_exposure = 0.85
+glow_enabled = true
+glow_normalized = true
+glow_strength = 1.5
+glow_hdr_threshold = 2.0
+glow_hdr_scale = 3.25
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(1, 1, 1, 1)
+fog_density = 1.0
+fog_aerial_perspective = 0.8
+fog_sky_affect = 0.0
+fog_depth_curve = 0.43527535
+fog_depth_begin = 1000.0
+fog_depth_end = 20000.0

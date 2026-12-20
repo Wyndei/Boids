@@ -1,0 +1,75 @@
+[gd_scene format=3 uid="uid://dyxoxdvt6jpbx"]
+
+[ext_resource type="Script" uid="uid://d4invxk2tu28p" path="res://cam/Spectator.gd" id="1_dd5sc"]
+[ext_resource type="Script" uid="uid://dsbrgnc2qwoe5" path="res://cam/fps_label.gd" id="2_6wgb8"]
+[ext_resource type="Script" uid="uid://csyr1sj14eh7v" path="res://cam/pos_label.gd" id="3_gxbeh"]
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_kdcuc"]
+
+[node name="Spectator" type="CharacterBody3D" unique_id=762592508]
+floor_snap_length = 0.0
+script = ExtResource("1_dd5sc")
+
+[node name="Camera" type="Camera3D" parent="." unique_id=9452114]
+cull_mask = 1048479
+far = 30000.0
+
+[node name="CrossHair" type="ColorRect" parent="." unique_id=1635763562]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -3.5
+offset_top = -3.5
+offset_right = 3.5
+offset_bottom = 3.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Outline" type="ColorRect" parent="CrossHair" unique_id=815969036]
+z_index = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -2.5
+offset_top = -2.5
+offset_right = 2.5
+offset_bottom = 2.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=924976823]
+visible = false
+shape = SubResource("SphereShape3D_kdcuc")
+debug_color = Color(0, 0.6, 0.69803923, 0)
+
+[node name="Light" type="OmniLight3D" parent="." unique_id=1350077664]
+visible = false
+
+[node name="FPSLabel" type="Label" parent="." unique_id=1301365156]
+offset_left = 3.0
+offset_right = 48.0
+offset_bottom = 23.0
+theme_override_constants/outline_size = 8
+text = "FPS: 2"
+script = ExtResource("2_6wgb8")
+
+[node name="PosLabel" type="Label" parent="." unique_id=430008491 node_paths=PackedStringArray("player")]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -23.0
+offset_right = 95.0
+grow_vertical = 0
+theme_override_constants/outline_size = 8
+text = "X: 2 Y: 3 Z: 4"
+script = ExtResource("3_gxbeh")
+player = NodePath("..")

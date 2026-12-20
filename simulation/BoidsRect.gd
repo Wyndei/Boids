@@ -93,13 +93,13 @@ func start_boids():
 	texture_rd.texture_rd_rid = texture_rid
 	
 	#boids logic shader shit
-	var logic := load("res://Boids/boid_logic.glsl")
+	var logic := load("res://simulation/boid_logic.glsl")
 	var logic_spirv: RDShaderSPIRV = logic.get_spirv()
 	logic_shader = rd.shader_create_from_spirv(logic_spirv)
 	logic_pipeline = rd.compute_pipeline_create(logic_shader)
 	
 	#boids render shader shit
-	var render := load("res://Boids/boids_render.glsl")
+	var render := load("res://simulation/boids_render.glsl")
 	var render_spirv: RDShaderSPIRV = render.get_spirv()
 	render_shader = rd.shader_create_from_spirv(render_spirv)
 	render_pipeline = rd.compute_pipeline_create(render_shader)

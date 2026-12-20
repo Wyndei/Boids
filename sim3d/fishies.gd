@@ -1,0 +1,167 @@
+extends MultiMeshInstance3D
+class_name BoidsMM
+
+@export var count : int = 100
+@export var world_size : int = 200
+
+@export_range(0.0,1.0) var separation_dist : float = 0.5
+@export_range(0.0,1.0) var alignment_dist : float = 0.5
+@export_range(0.0,1.0)  var cohesion_dist : float = 0.5
+
+@export_range(0.0,1.0) var separation_strength : float = 0.5
+@export_range(0.0,1.0) var alignment_strength : float = 0.5
+@export_range(0.0,1.0)  var cohesion_strength : float = 0.5
+
+@export var mesh : Mesh
+
+var positions : Array[Vector3]
+var velocities : Array[Vector3]
+
+var rd: RenderingDevice
+
+var logic_shader : RID
+
+var mm_buffer_rid: RID
+
+var data_rid_a : RID
+var data_rid_b : RID
+
+var ping_state: bool = false
+
+var data : PackedByteArray
+
+var logic_set_ping : RID
+var logic_set_pong : RID
+
+var logic_pipeline : RID
+
+var running : bool = false
+
+var time_usec: int = 0
+
+func _ready() -> void:
+	start_boids()
+
+func start_boids():
+	
+	time_usec = Time.get_ticks_usec()
+	
+	multimesh = MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.instance_count = count
+	multimesh.mesh = mesh
+	
+	for i in range(count):
+		multimesh.set_instance_transform(i, Transform3D.IDENTITY)
+	
+	custom_aabb = AABB(Vector3(-500,-500,-500), Vector3(1000,1000,1000))
+	
+	
+	var vectors : PackedVector4Array
+	
+	for n in count: #array of random position
+		@warning_ignore("integer_division")
+		positions.append(Vector3(randi_range(-world_size/2,world_size/2), \
+								 randi_range(-world_size/2,world_size/2), \
+								 randi_range(-world_size/2,world_size/2)))
+		velocities.append(Vector3(randf_range(-1.0,1.0), randf_range(-1.0,1.0), randf_range(-1.0,1.0)))
+		
+		vectors.append(Vector4(positions[n].x,positions[n].y,positions[n].z,0.0))
+		vectors.append(Vector4(velocities[n].x,velocities[n].y,velocities[n].z,0.0))
+	
+	data = vectors.to_byte_array()
+	
+	
+	rd = RenderingServer.get_rendering_device()
+	
+	var texture_format := RDTextureFormat.new()
+	texture_format.width = 1028
+	texture_format.height = 1028
+	texture_format.format = RenderingDevice.DATA_FORMAT_R8G8B8A8_UNORM
+	texture_format.usage_bits = (
+		RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | 
+		RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT |
+		RenderingDevice.TEXTURE_USAGE_CAN_UPDATE_BIT |
+		RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT |
+		RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
+	)
+	
+	
+	data_rid_a = rd.storage_buffer_create(data.size(), data)
+	data_rid_b = rd.storage_buffer_create(data.size(), data)
+	
+	mm_buffer_rid = RenderingServer.multimesh_get_buffer_rd_rid(multimesh.get_rid())
+	
+	var mm_uniform = RDUniform.new()
+	mm_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	mm_uniform.binding = 0 
+	mm_uniform.add_id(mm_buffer_rid)
+	
+	
+	#only logic for this one
+	var logic := load("res://sim3d/boid_logic_3d.glsl")
+	var logic_spirv: RDShaderSPIRV = logic.get_spirv()
+	logic_shader = rd.shader_create_from_spirv(logic_spirv)
+	logic_pipeline = rd.compute_pipeline_create(logic_shader)
+	
+	var uniform_in_a : RDUniform = RDUniform.new()
+	uniform_in_a.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	uniform_in_a.binding = 1
+	uniform_in_a.add_id(data_rid_a)
+	
+	var uniform_out_b : RDUniform = RDUniform.new()
+	uniform_out_b.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	uniform_out_b.binding = 2
+	uniform_out_b.add_id(data_rid_b)
+	
+	logic_set_ping = rd.uniform_set_create([mm_uniform, uniform_in_a, uniform_out_b], logic_shader, 0)
+	
+	var uniform_in_b : RDUniform = RDUniform.new()
+	uniform_in_b.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	uniform_in_b.binding = 1
+	uniform_in_b.add_id(data_rid_b)
+	
+	var uniform_out_a : RDUniform = RDUniform.new()
+	uniform_out_a.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	uniform_out_a.binding = 2
+	uniform_out_a.add_id(data_rid_a)
+	
+	logic_set_pong = rd.uniform_set_create([mm_uniform, uniform_in_b, uniform_out_a], logic_shader, 0)
+	
+	running = true
+	
+
+func dispatch(current_state : bool):
+	
+	var delta : float = (Time.get_ticks_usec() - time_usec) / 1_000_000.0
+	#print(delta)
+	var push_constant: PackedFloat32Array = ([
+		separation_strength,
+		alignment_strength,
+		cohesion_strength,
+		delta
+	])
+	time_usec = Time.get_ticks_usec() 
+	
+	var active_logic_set : RID = logic_set_ping if not current_state else logic_set_pong
+	
+	var compute_list := rd.compute_list_begin()
+	rd.compute_list_bind_compute_pipeline(compute_list, logic_pipeline)
+	rd.compute_list_bind_uniform_set(compute_list, active_logic_set, 0)
+	rd.compute_list_set_push_constant(compute_list, push_constant.to_byte_array(), push_constant.size() * 4)
+	rd.compute_list_dispatch(compute_list, 256,1,1)
+	
+	
+	rd.compute_list_end()
+	
+
+func _process(_delta: float) -> void:
+	if !running:
+		return
+	
+	var current_state : bool = ping_state
+	ping_state = !ping_state
+	
+	RenderingServer.call_on_render_thread(func(): dispatch(current_state),)
+	
+	

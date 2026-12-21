@@ -40,5 +40,5 @@ void vertex() {
 void fragment() {
 	vec3 color = texture(image_texture,UV).rgb;
 	ALBEDO = color;
-	//ALBEDO = vec3(custom_data.w/2.0);
+	//ALBEDO = vec3(custom_data.z/100.0);
 }

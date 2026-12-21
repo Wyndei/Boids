@@ -4,13 +4,16 @@ class_name BoidsMM
 @export var count : int = 100
 @export var world_size : int = 200
 
-@export_range(0.0,1.0) var separation_dist : float = 0.5
-@export_range(0.0,1.0) var alignment_dist : float = 0.5
-@export_range(0.0,1.0)  var cohesion_dist : float = 0.5
+@export_range(0.0,100.0) var separation_dist : float = 2.0
+@export_range(0.0,100.0) var alignment_dist : float = 4.0
+@export_range(0.0,100.0)  var cohesion_dist : float = 16.0
 
-@export_range(0.0,1.0) var separation_strength : float = 0.5
-@export_range(0.0,1.0) var alignment_strength : float = 0.5
-@export_range(0.0,1.0)  var cohesion_strength : float = 0.5
+@export_range(0.0,10.0) var separation_strength : float = 1.0
+@export_range(0.0,10.0) var alignment_strength : float = 0.1
+@export_range(0.0,10.0)  var cohesion_strength : float = 0.05
+
+@export var world_follow : Node3D
+@export var avoid_list : Array[Node3D] 
 
 @export var mesh : Mesh
 
@@ -29,6 +32,9 @@ var data_rid_b : RID
 var ping_state: bool = false
 
 var data : PackedByteArray
+var avoid_data : PackedByteArray
+
+var avoid_rid : RID
 
 var logic_set_ping : RID
 var logic_set_pong : RID
@@ -59,26 +65,6 @@ func start_boids():
 	custom_aabb = AABB(Vector3(-500,-500,-500), Vector3(1000,1000,1000))
 	
 	
-	var vectors : PackedVector4Array
-	
-	for n in count: #array of random position
-		@warning_ignore("integer_division")
-		positions.append(Vector3(randi_range(-world_size/2,world_size/2), \
-								 randi_range(-world_size/2,world_size/2), \
-								 randi_range(-world_size/2,world_size/2)))
-		velocities.append(Vector3(randf_range(-1.0,1.0), randf_range(-1.0,1.0), randf_range(-1.0,1.0)))
-		
-		var size : float =  randf_range(0.25, 3.0)
-		var speed : float = randf_range(0.5, 2.0)
-		
-		vectors.append(Vector4(positions[n].x,positions[n].y,positions[n].z, 0.0))
-		vectors.append(Vector4(velocities[n].x,velocities[n].y,velocities[n].z, 0.0))
-		vectors.append(Vector4(size, speed, 0.0, 0.0))
-		vectors.append(Vector4(0.0, 0.0, 0.0, 0.0))
-	
-	data = vectors.to_byte_array()
-	
-	
 	rd = RenderingServer.get_rendering_device()
 	
 	var texture_format := RDTextureFormat.new()
@@ -93,9 +79,28 @@ func start_boids():
 		RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
 	)
 	
+	
+	var vectors : PackedVector4Array
+	
+	for n in count: #array of random position
+		@warning_ignore("integer_division")
+		positions.append(Vector3(randi_range(-world_size/2,world_size/2), \
+								 randi_range(-world_size/2,world_size/2), \
+								 randi_range(-world_size/2,world_size/2)))
+		velocities.append(Vector3(randf_range(-1.0,1.0), randf_range(-1.0,1.0), randf_range(-1.0,1.0)))
+		
+		var size : float =  randf_range(0.5, 5.0)
+		var speed : float = randf_range(0.5, 2.0)
+		
+		vectors.append(Vector4(positions[n].x,positions[n].y,positions[n].z, 0.0))
+		vectors.append(Vector4(velocities[n].x,velocities[n].y,velocities[n].z, 0.0))
+		vectors.append(Vector4(size, speed, 0.0, 0.0))
+		vectors.append(Vector4(0.0, 0.0, 0.0, 0.0))
+	
+	data = vectors.to_byte_array()
+
 	data_rid_a = rd.storage_buffer_create(data.size(), data)
 	data_rid_b = rd.storage_buffer_create(data.size(), data)
-	
 	
 	var stride : int = 16
 	var init_data := PackedFloat32Array()
@@ -109,11 +114,19 @@ func start_boids():
 	mm_uniform.binding = 0 
 	mm_uniform.add_id(mm_buffer_rid)
 	
-	#var avoid_uniform : RDUniform = RDUniform.new()
-	#avoid_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
-	#avoid_uniform.binding = 3
-	#avoid_uniform.add_id(data_rid_a)
-	#
+	
+	var avoid_pos : PackedVector4Array
+	
+	for n in avoid_list:
+		avoid_pos.append(Vector4(n.global_position.x, n.global_position.y, n.global_position.z, 0.0))
+		
+	avoid_data = avoid_pos.to_byte_array()
+	avoid_rid = rd.storage_buffer_create(avoid_data.size(), avoid_data)
+	
+	var avoid_uniform : RDUniform = RDUniform.new()
+	avoid_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	avoid_uniform.binding = 3
+	avoid_uniform.add_id(avoid_rid)
 	
 	#only logic for this one
 	var logic := load("res://sim3d/boid_logic_3d.glsl")
@@ -131,7 +144,7 @@ func start_boids():
 	uniform_out_b.binding = 2
 	uniform_out_b.add_id(data_rid_b)
 	
-	logic_set_ping = rd.uniform_set_create([mm_uniform, uniform_in_a, uniform_out_b], logic_shader, 0)
+	logic_set_ping = rd.uniform_set_create([mm_uniform, uniform_in_a, uniform_out_b, avoid_uniform], logic_shader, 0)
 	
 	var uniform_in_b : RDUniform = RDUniform.new()
 	uniform_in_b.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
@@ -143,12 +156,21 @@ func start_boids():
 	uniform_out_a.binding = 2
 	uniform_out_a.add_id(data_rid_a)
 	
-	logic_set_pong = rd.uniform_set_create([mm_uniform, uniform_in_b, uniform_out_a], logic_shader, 0)
+	logic_set_pong = rd.uniform_set_create([mm_uniform, uniform_in_b, uniform_out_a, avoid_uniform], logic_shader, 0)
 	
 	running = true
 	
 
 func dispatch(current_state : bool):
+	
+	var avoid_pos : PackedVector4Array
+	for n in avoid_list:
+		avoid_pos.append(Vector4(n.global_position.x, n.global_position.y, n.global_position.z, 0.0))
+		#print(Vector4(n.global_position.x, n.global_position.y, n.global_position.z, 0.0))
+		
+	avoid_data = avoid_pos.to_byte_array()
+	rd.buffer_update(avoid_rid, 0, avoid_data.size(), avoid_data)
+	
 	
 	var delta : float = (Time.get_ticks_usec() - time_usec) / 1_000_000.0
 	#print(delta)
@@ -157,7 +179,14 @@ func dispatch(current_state : bool):
 		alignment_strength,
 		cohesion_strength,
 		delta,
+		
+		separation_dist,
+		alignment_dist,
+		cohesion_dist,
 		world_size,
+		
+		world_follow.global_position.x, world_follow.global_position.y, world_follow.global_position.z,
+		0.0, # pad_b
 	])
 	time_usec = Time.get_ticks_usec() 
 	
@@ -167,13 +196,16 @@ func dispatch(current_state : bool):
 	rd.compute_list_bind_compute_pipeline(compute_list, logic_pipeline)
 	rd.compute_list_bind_uniform_set(compute_list, active_logic_set, 0)
 	rd.compute_list_set_push_constant(compute_list, push_constant.to_byte_array(), push_constant.size() * 4)
-	rd.compute_list_dispatch(compute_list, 256,1,1)
+	rd.compute_list_dispatch(compute_list, 512,1,1)
 	
 	
 	rd.compute_list_end()
 	
 
 func _process(_delta: float) -> void:
+	var aabb_pos = world_follow.global_position + Vector3(-500,-500,-500)
+	custom_aabb = AABB(aabb_pos, Vector3(1000,1000,1000))
+	
 	if !running:
 		return
 	

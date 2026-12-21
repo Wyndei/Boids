@@ -12,9 +12,12 @@ layout(set = 0, binding = 0, std430) restrict buffer MultiMeshBuffer {
     vec4 data[];
 } mm_buffer;
 
+
 struct BoidData {
     vec4 pos;
     vec4 vel;
+    vec4 data;
+    vec4 a;
 };
 
 layout(set = 0, binding = 1, std430) readonly buffer InputDataBuffer {
@@ -25,11 +28,17 @@ layout(set = 0, binding = 2, std430) writeonly buffer OutputDataBuffer {
     BoidData data[];
 } out_buffer;
 
+// layout(set = 0, binding = 3, std430) readonly buffer AvoidDataBuffer {
+//     vec4 positions[];
+// } avoid;
+
+
 layout(push_constant, std430) uniform Params {
     float separation;
     float alignment;
     float cohesion;
     float delta;
+    float world_size;
 } params;
 
 
@@ -39,8 +48,8 @@ mat3 look_rot(vec3 forward, vec3 up);
 
 
 const float PI = 3.1415926535897932384626433832795;
-const ivec3 world_size = ivec3(100);
-const float interaction_scale = 0.25;
+// const ivec3 world_size = ivec3(100);
+const float interaction_scale = 1.0;
 
 void main(){ 
     move_boids();
@@ -52,13 +61,16 @@ void move_boids() {
     if (id >= in_buffer.data.length()) return; // Guard against out of bounds
 
 
+    vec3 world_size = vec3(params.world_size);
     vec3 world_offset = world_size/2;
 
     vec3 pos = in_buffer.data[id].pos.xyz;
+    vec3 data = in_buffer.data[id].data.xyz; 
+
     pos = mod(pos + world_size, world_size) - world_offset;
 
     vec3 vel = in_buffer.data[id].vel.xyz;
-
+    vec3 prev_vel = vel;
 
     int alignment_neighbors = 0;
     int cohesion_neighbors = 0;
@@ -79,17 +91,15 @@ void move_boids() {
 
         float dist = length(diff);
 
-        if (dist < 5.0 * interaction_scale && dist > 0.001) { // separation
+        if (dist < 2.0 * interaction_scale && dist > 0.001) { // separation
             vec3 direction = normalize(diff);
             vel += (direction / dist);
         }
-
-        if (dist < 10.0 * interaction_scale && dist > 0.001) { // alignment
+        if (dist < 8.0 * interaction_scale && dist > 0.001) { // alignment
             total_vel += other_vel;
             alignment_neighbors++;
         }
-
-        if (dist < 20.0 * interaction_scale && dist > 0.001) { // cohesion
+        if (dist < 16.0 * interaction_scale && dist > 0.001) { // cohesion
             total_pos += other_pos;
             cohesion_neighbors++;
         }
@@ -104,38 +114,37 @@ void move_boids() {
     if (cohesion_neighbors > 0) { // apply cohesion
         vec3 average_pos = total_pos / cohesion_neighbors;
         vec3 direction = normalize(average_pos - pos);
-        vel += direction * 0.01;
+        vel += direction * 0.05;
     }
 
-    if (length(vel) < 3.0) {
-        vel = normalize(vel) * 3.0;
+    if (length(vel) < 10.0) { // speed cap
+        vel = normalize(vel) * 10.0;
     }
 
-    // randomize velocity slightly
-    // float angle = random(pos + vel) * 2.0 * PI;
-    // vel += vec3(cos(angle), sin(angle)) * 0.1;
 
-
-    vel *= 0.99; // damping
+    vel *= 0.6; // damping
 
     // move
-    pos += vel * params.delta * 2.0;
+    pos += vel * params.delta * 2.0 * data.y;
     pos = mod(pos  + world_size, world_size) - world_offset;      
 
-    out_buffer.data[id] = BoidData(vec4(pos,0.0), vec4(vel,0.0));
+
+    // pass to out buffer
+    float anim_offset = mod(data.z + (0.001 + (params.delta * length(vel - prev_vel))), 100.0); // animation offset for the shader
+    out_buffer.data[id] = BoidData(vec4(pos, 0.0), vec4(vel, 0.0), vec4(data.x, data.y, anim_offset, 0.0), vec4(0.0));
 
 
     // send to multimesh
-
     vec3 dir = length(vel) > 0.0001 ? normalize(vel) : vec3(0.0, 0.0, -1.0);
     mat3 rot = look_rot(dir, vec3(0.0, 1.0, 0.0));
 
     uint base = id * 12;
 
-    // populate matrix
-    mm_buffer.data[base + 0 ] = vec4(rot[0].x, rot[1].x, rot[2].x, pos.x);
-    mm_buffer.data[base + 1 ] = vec4(rot[0].y, rot[1].y, rot[2].y, pos.y);
-    mm_buffer.data[base + 2 ] = vec4(rot[0].z, rot[1].z, rot[2].z, pos.z);
+    // populate mm transform matrix + custom data
+    mm_buffer.data[base + 0] = vec4(rot[0].x, rot[1].x, rot[2].x, pos.x);
+    mm_buffer.data[base + 1] = vec4(rot[0].y, rot[1].y, rot[2].y, pos.y);
+    mm_buffer.data[base + 2] = vec4(rot[0].z, rot[1].z, rot[2].z, pos.z);
+    mm_buffer.data[base + 3] = vec4(data.y, data.x, length(vel), anim_offset); // custom data (speed, size, vel, anim_offset) 
 
 }
 

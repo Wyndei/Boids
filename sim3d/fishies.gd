@@ -48,8 +48,10 @@ func start_boids():
 	
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_custom_data = true
 	multimesh.instance_count = count
 	multimesh.mesh = mesh
+	
 	
 	for i in range(count):
 		multimesh.set_instance_transform(i, Transform3D.IDENTITY)
@@ -66,8 +68,13 @@ func start_boids():
 								 randi_range(-world_size/2,world_size/2)))
 		velocities.append(Vector3(randf_range(-1.0,1.0), randf_range(-1.0,1.0), randf_range(-1.0,1.0)))
 		
-		vectors.append(Vector4(positions[n].x,positions[n].y,positions[n].z,0.0))
-		vectors.append(Vector4(velocities[n].x,velocities[n].y,velocities[n].z,0.0))
+		var size : float =  randf_range(0.25, 3.0)
+		var speed : float = randf_range(0.5, 2.0)
+		
+		vectors.append(Vector4(positions[n].x,positions[n].y,positions[n].z, 0.0))
+		vectors.append(Vector4(velocities[n].x,velocities[n].y,velocities[n].z, 0.0))
+		vectors.append(Vector4(size, speed, 0.0, 0.0))
+		vectors.append(Vector4(0.0, 0.0, 0.0, 0.0))
 	
 	data = vectors.to_byte_array()
 	
@@ -86,9 +93,14 @@ func start_boids():
 		RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
 	)
 	
-	
 	data_rid_a = rd.storage_buffer_create(data.size(), data)
 	data_rid_b = rd.storage_buffer_create(data.size(), data)
+	
+	
+	var stride : int = 16
+	var init_data := PackedFloat32Array()
+	init_data.resize(count * stride)
+	multimesh.buffer = init_data
 	
 	mm_buffer_rid = RenderingServer.multimesh_get_buffer_rd_rid(multimesh.get_rid())
 	
@@ -97,6 +109,11 @@ func start_boids():
 	mm_uniform.binding = 0 
 	mm_uniform.add_id(mm_buffer_rid)
 	
+	#var avoid_uniform : RDUniform = RDUniform.new()
+	#avoid_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	#avoid_uniform.binding = 3
+	#avoid_uniform.add_id(data_rid_a)
+	#
 	
 	#only logic for this one
 	var logic := load("res://sim3d/boid_logic_3d.glsl")
@@ -139,7 +156,8 @@ func dispatch(current_state : bool):
 		separation_strength,
 		alignment_strength,
 		cohesion_strength,
-		delta
+		delta,
+		world_size,
 	])
 	time_usec = Time.get_ticks_usec() 
 	

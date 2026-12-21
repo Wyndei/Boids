@@ -19,6 +19,7 @@ config/icon="res://icon.svg"
 
 window/size/always_on_top=true
 window/stretch/mode="viewport"
+window/vsync/vsync_mode=0
 
 [input]
 

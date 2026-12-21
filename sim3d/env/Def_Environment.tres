@@ -1,6 +1,6 @@
 [gd_resource type="Environment" format=3 uid="uid://cavwmwx35rx3q"]
 
-[ext_resource type="Shader" uid="uid://bo5yo45dxckjy" path="res://sim3d/Env/DefaultSkyShader.gdshader" id="1_wl0em"]
+[ext_resource type="Shader" uid="uid://bo5yo45dxckjy" path="res://sim3d/env/DefaultSkyShader.gdshader" id="1_wl0em"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_prixj"]
 shader = ExtResource("1_wl0em")

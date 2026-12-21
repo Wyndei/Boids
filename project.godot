@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Boids"
-run/main_scene="uid://c8d8wdqprljqo"
+run/main_scene="uid://5s16u6i7btqu"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 

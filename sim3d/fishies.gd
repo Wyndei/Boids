@@ -1,3 +1,4 @@
+
 extends MultiMeshInstance3D
 class_name BoidsMM
 
@@ -89,7 +90,10 @@ func start_boids():
 								 randi_range(-world_size/2,world_size/2)))
 		velocities.append(Vector3(randf_range(-1.0,1.0), randf_range(-1.0,1.0), randf_range(-1.0,1.0)))
 		
-		var size : float =  randf_range(0.5, 5.0)
+		
+		var size : float =  (((pow((randf()-0.5) * 2.0, 20.0) + 1.0)/2.0) * 3.0) + 1.0
+		
+		
 		var speed : float = randf_range(0.5, 2.0)
 		
 		vectors.append(Vector4(positions[n].x,positions[n].y,positions[n].z, 0.0))
@@ -185,7 +189,9 @@ func dispatch(current_state : bool):
 		cohesion_dist,
 		world_size,
 		
-		world_follow.global_position.x, world_follow.global_position.y, world_follow.global_position.z,
+		world_follow.global_position.x, 
+		world_follow.global_position.y, 
+		world_follow.global_position.z,
 		0.0, # pad_b
 	])
 	time_usec = Time.get_ticks_usec() 
@@ -203,6 +209,7 @@ func dispatch(current_state : bool):
 	
 
 func _process(_delta: float) -> void:
+	
 	var aabb_pos = world_follow.global_position + Vector3(-500,-500,-500)
 	custom_aabb = AABB(aabb_pos, Vector3(1000,1000,1000))
 	

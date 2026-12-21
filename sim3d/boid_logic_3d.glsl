@@ -56,6 +56,7 @@ mat3 look_rot(vec3 forward, vec3 up);
 
 const float PI = 3.1415926535897932384626433832795;
 // const ivec3 world_size = ivec3(100);
+const float interaction_scale = 1.0;
 
 void main(){ 
     move_boids();
@@ -92,9 +93,9 @@ void move_boids() {
         vec3 other_pos = in_buffer.data[i].pos.xyz;
 
         vec3 other_offset = other_pos - params.world_center;
-        offset = mod(other_offset + half_size, params.world_size) - half_size; 
+        other_offset = mod(other_offset + half_size, params.world_size) - half_size; 
 
-        other_offset = params.world_center + offset;
+        other_pos = params.world_center + other_offset;
 
         vec3 other_vel = in_buffer.data[i].vel.xyz;
 
@@ -104,9 +105,9 @@ void move_boids() {
 
         float dist = length(diff);
 
-        if (dist < params.separation_dist && dist > 0.001) { // separation
+        if (dist < 2.0 && dist > 0.001) { // separation
             vec3 direction = normalize(diff);
-            new_vel += (direction / dist) * params.separation_strength;
+            new_vel += (direction / dist);
         }
         if (dist < params.alignment_dist && dist > 0.001) { // alignment
             total_vel += other_vel;
@@ -118,21 +119,7 @@ void move_boids() {
         }
     }
 
-    if (alignment_neighbors > 0) { // apply alignment
-        vec3 average_vel = total_vel / alignment_neighbors;
-        new_vel += (average_vel - vel) * params.alignment_strength;
-    }
-
-    if (cohesion_neighbors > 0) { // apply cohesion
-        vec3 average_pos = total_pos / cohesion_neighbors;
-        vec3 to_center = average_pos - pos;
-        if (length(to_center) > 0.0001) {
-            new_vel += normalize(to_center) * params.cohesion_strength;
-        }
-    }
-
-    
-    // obstacle avoidance
+    // avoidance
     for (uint i = 0; i < avoid.positions.length(); i++){
 
         vec3 other_pos = avoid.positions[i].xyz;
@@ -149,11 +136,26 @@ void move_boids() {
 
         float dist = length(diff);
 
-        if (dist < 20.0 && dist > 0.001) { // separation with larger radius
+        if (dist < 20.0 * interaction_scale && dist > 0.001) { // separation with larger radius
             vec3 direction = normalize(diff);
             new_vel += (direction * (50.0 / dist)) * 10.0;
+            // vel = vec3(0.0,1000.0,0.0);
         }
     }
+
+    if (alignment_neighbors > 0) { // apply alignment
+        vec3 average_vel = total_vel / alignment_neighbors;
+        new_vel += (average_vel - vel) * 0.1;
+    }
+
+    if (cohesion_neighbors > 0) { // apply cohesion
+        vec3 average_pos = total_pos / cohesion_neighbors;
+        vec3 to_center = average_pos - pos;
+        if (length(to_center) > 0.0001) {
+            new_vel += normalize(to_center) * 0.05;
+        }
+    }
+
     
     // rotation
     vec3  old_dir   = normalize(vel);
@@ -196,7 +198,7 @@ void move_boids() {
 
 
     // pass to out buffer
-    float anim_offset = mod(data.z + (params.delta * length(vel - prev_vel) + (length(vel) * 0.0002)), 100.0); // animation offset for the shader speeds up by accel
+    float anim_offset = mod(data.z + (params.delta * length(clamp(vel - prev_vel,0.0, 10.0)) + (length(vel) * 0.0001)), 100.0); // animation offset for the shader speeds up by accel
     out_buffer.data[id] = BoidData(vec4(pos, 0.0), vec4(vel, 0.0), vec4(data.x, data.y, anim_offset, 0.0), vec4(0.0));
 
 

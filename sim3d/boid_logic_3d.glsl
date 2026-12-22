@@ -45,12 +45,11 @@ layout(push_constant, std430) uniform Params {
     float world_size;
 
     vec3  world_center;
-    float pad_b;
+    float interact_dist;
 } params;
 
 
 void move_boids();
-float random(vec3 st);
 mat3 look_rot(vec3 forward, vec3 up);
 
 
@@ -136,10 +135,9 @@ void move_boids() {
 
         float dist = length(diff);
 
-        if (dist < 20.0 * interaction_scale && dist > 0.001) { // separation with larger radius
+        if (dist < params.interact_dist * interaction_scale && dist > 0.001) { // separation again
             vec3 direction = normalize(diff);
-            new_vel += (direction * (50.0 / dist)) * 10.0;
-            // vel = vec3(0.0,1000.0,0.0);
+            new_vel += (direction * ((params.interact_dist * 2.0) / dist)) * 10.0;
         }
     }
 
@@ -214,11 +212,6 @@ void move_boids() {
     mm_buffer.data[base + 2] = vec4(rot[0].z, rot[1].z, rot[2].z, pos.z);
     mm_buffer.data[base + 3] = vec4(data.y, data.x, distance(pos, avoid.positions[0].xyz), anim_offset); // custom data (speed, size, vel, anim_offset) 
 
-}
-
-
-float random(vec3 st) {
-    return fract(sin(dot(st.xyz, vec3(12.9898, 78.233, 37.719))) * 43758.5453123);
 }
 
 

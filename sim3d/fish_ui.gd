@@ -4,7 +4,7 @@ class_name FishUI
 @export var boids : BoidsMM
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _unhandled_input(_event: InputEvent) -> void:
 	if Input.is_action_just_pressed("Hide"):
 		visible = !visible
 
@@ -30,3 +30,7 @@ func _on_c_size_value_changed(value: float) -> void:
 
 func _on_c_str_value_changed(value: float) -> void:
 	boids.cohesion_strength = value / 100.0
+
+
+func _on_av_size_value_changed(value: float) -> void:
+	boids.avoid_dist = value

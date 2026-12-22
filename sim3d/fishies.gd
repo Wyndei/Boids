@@ -13,6 +13,8 @@ class_name BoidsMM
 @export_range(0.0,10.0) var alignment_strength : float = 0.1
 @export_range(0.0,10.0)  var cohesion_strength : float = 0.05
 
+@export_range(0.0,100.0)  var avoid_dist : float = 20.0
+
 @export var world_follow : Node3D
 @export var avoid_list : Array[Node3D] 
 
@@ -91,7 +93,7 @@ func start_boids():
 		velocities.append(Vector3(randf_range(-1.0,1.0), randf_range(-1.0,1.0), randf_range(-1.0,1.0)))
 		
 		
-		var size : float =  (((pow((randf()-0.5) * 2.0, 20.0) + 1.0)/2.0) * 3.0) + 1.0
+		var size : float =  (((pow((randf()-0.5) * 2.0, 10.0) + 1.0)/2.0) * 3.0) + 1.0
 		
 		
 		var speed : float = randf_range(0.5, 2.0)
@@ -192,7 +194,7 @@ func dispatch(current_state : bool):
 		world_follow.global_position.x, 
 		world_follow.global_position.y, 
 		world_follow.global_position.z,
-		0.0, # pad_b
+		avoid_dist
 	])
 	time_usec = Time.get_ticks_usec() 
 	
@@ -220,5 +222,4 @@ func _process(_delta: float) -> void:
 	ping_state = !ping_state
 	
 	RenderingServer.call_on_render_thread(func(): dispatch(current_state),)
-	
 	

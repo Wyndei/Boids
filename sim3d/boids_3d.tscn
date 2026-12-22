@@ -13,6 +13,7 @@
 [ext_resource type="Script" uid="uid://curp5jcd8jjl0" path="res://sim3d/UI/a_str_l.gd" id="7_ro3fn"]
 [ext_resource type="Script" uid="uid://cwju2fwscqpxo" path="res://sim3d/UI/c_size_l.gd" id="8_5gmvi"]
 [ext_resource type="Script" uid="uid://ypqosfh7w3a0" path="res://sim3d/UI/c_str_l.gd" id="9_p1fxj"]
+[ext_resource type="Script" uid="uid://qm4ea41baatf" path="res://sim3d/a_size_l.gd" id="11_2cvf4"]
 [ext_resource type="Script" uid="uid://csyr1sj14eh7v" path="res://cam/pos_label.gd" id="12_ro3fn"]
 [ext_resource type="ArrayMesh" uid="uid://nwkwas2cyinw" path="res://sim3d/model/Tuna.obj" id="14_5gmvi"]
 
@@ -86,7 +87,7 @@ anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -436.0
-offset_bottom = 204.0
+offset_bottom = 226.0
 grow_horizontal = 0
 
 [node name="VBoxContainer" type="VBoxContainer" parent="Fishies/FishUI/MarginContainer" unique_id=1607385099]
@@ -128,7 +129,7 @@ layout_mode = 2
 
 [node name="Sep" type="Label" parent="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Separation" unique_id=1609289747]
 layout_mode = 2
-size_flags_horizontal = 10
+size_flags_horizontal = 2
 size_flags_vertical = 1
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 24
@@ -196,7 +197,7 @@ layout_mode = 2
 
 [node name="Ali" type="Label" parent="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Alignment" unique_id=1482239894]
 layout_mode = 2
-size_flags_horizontal = 10
+size_flags_horizontal = 2
 size_flags_vertical = 1
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 24
@@ -264,7 +265,7 @@ layout_mode = 2
 
 [node name="Coh" type="Label" parent="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Cohesion" unique_id=193077956]
 layout_mode = 2
-size_flags_horizontal = 10
+size_flags_horizontal = 2
 size_flags_vertical = 1
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 24
@@ -326,6 +327,47 @@ theme_override_font_sizes/font_size = 16
 text = "5"
 script = ExtResource("9_p1fxj")
 
+[node name="Avoidance" type="HBoxContainer" parent="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer" unique_id=1874413357]
+layout_mode = 2
+
+[node name="Avoid" type="Label" parent="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Avoidance" unique_id=1978527224]
+layout_mode = 2
+size_flags_horizontal = 10
+size_flags_vertical = 1
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 24
+text = "Avoidance  :"
+
+[node name="ASize" type="HSlider" parent="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Avoidance" unique_id=442928331]
+custom_minimum_size = Vector2(285, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+offset_transform_position = Vector2(-72, 0)
+value = 32.0
+rounded = true
+
+[node name="ASizeL" type="Label" parent="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Avoidance/ASize" unique_id=140261541]
+modulate = Color(1, 1, 1, 0.49411765)
+z_index = 1
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -5.0
+offset_top = -11.5
+offset_right = 5.0
+offset_bottom = 11.5
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 10
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 16
+text = "20"
+script = ExtResource("11_2cvf4")
+
 [node name="HideInfo" type="Label" parent="Fishies/FishUI/MarginContainer/VBoxContainer" unique_id=113009017]
 layout_mode = 2
 size_flags_horizontal = 6
@@ -385,3 +427,5 @@ surface_material_override/0 = SubResource("StandardMaterial3D_p1fxj")
 [connection signal="value_changed" from="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Cohesion/CSize" to="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Cohesion/CSize/CSizeL" method="_on_c_size_value_changed"]
 [connection signal="value_changed" from="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Cohesion/CStr" to="Fishies/FishUI" method="_on_c_str_value_changed"]
 [connection signal="value_changed" from="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Cohesion/CStr" to="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Cohesion/CStr/CStrL" method="_on_c_str_value_changed"]
+[connection signal="value_changed" from="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Avoidance/ASize" to="Fishies/FishUI" method="_on_av_size_value_changed"]
+[connection signal="value_changed" from="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Avoidance/ASize" to="Fishies/FishUI/MarginContainer/VBoxContainer/UIContainer/Panel/MarginContainer/VBoxContainer/Avoidance/ASize/ASizeL" method="_on_a_size_value_changed"]

@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c7pl74ouwa4vn"
+path="res://.godot/imported/boids_render.glsl-1b11ed7a460c23db5446289179a5c99c.res"
+
+[deps]
+
+source_file="res://sim2d/boids_render.glsl"
+dest_files=["res://.godot/imported/boids_render.glsl-1b11ed7a460c23db5446289179a5c99c.res"]
+
+[params]
+

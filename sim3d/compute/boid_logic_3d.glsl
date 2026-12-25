@@ -17,7 +17,8 @@ struct BoidData {
     vec4 pos;
     vec4 vel;
     vec4 data;
-    vec4 a;
+    vec3 a; // padding
+    float cell_id; 
 };
 
 layout(set = 0, binding = 1, std430) readonly buffer InputDataBuffer {
@@ -32,6 +33,18 @@ layout(set = 0, binding = 3, std430) readonly buffer AvoidDataBuffer {
     vec4 positions[];
 } avoid;
 
+struct CellData {
+    uint count;
+    uint offset;
+};
+
+layout(set = 0, binding = 4, std430) readonly buffer CellCounts { // holds the amount of boids in each cell
+    CellData data[]; // size = cell_width^3
+} cell_counts;
+
+layout(set = 0, binding = 5, std430) readonly buffer CellIndices { // holds ALL boid indices using CellCounts to offset to cell
+    uint indices[]; // size = boid count
+} cell_indices;
 
 layout(push_constant, std430) uniform Params {
     float separation_strength;
@@ -52,10 +65,11 @@ layout(push_constant, std430) uniform Params {
 void move_boids();
 mat3 look_rot(vec3 forward, vec3 up);
 
+uint[27] get_adjacent_cells(uint cell_id);
 
 const float PI = 3.1415926535897932384626433832795;
-// const ivec3 world_size = ivec3(100);
-const float interaction_scale = 1.0;
+
+const uint cell_width = 20; // table is cell_width * cell_width * cell_width
 
 void main(){ 
     move_boids();
@@ -65,19 +79,33 @@ void move_boids() {
 
     uint id = gl_GlobalInvocationID.x;
     if (id >= in_buffer.data.length()) return; // Guard against out of bounds
-
-
+    
     vec3 pos = in_buffer.data[id].pos.xyz;
 
+    // world offset
     float half_size = params.world_size * 0.5;
     vec3 offset = pos - params.world_center;
     offset = mod(offset + half_size, params.world_size) - half_size; 
 
     pos = params.world_center + offset;
 
-    
-    vec3 data = in_buffer.data[id].data.xyz; 
 
+    // spatial hashing
+    uint cell_size = uint(ceil(uint(params.world_size) / cell_width));
+    uint cell_count = cell_width * cell_width * cell_width;
+
+    vec3 min_bounds = params.world_center - vec3(params.world_size * 0.5);
+    vec3 local_pos = pos - min_bounds;
+
+    ivec3 cell_coord = ivec3(floor(local_pos / cell_size));
+    cell_coord = clamp(cell_coord, ivec3(0), ivec3(cell_width-1));
+
+
+    vec4 data = in_buffer.data[id].data.xyzw; 
+    uint fish_type = uint(in_buffer.data[id].data.w);
+
+
+    // movement
     vec3 vel = in_buffer.data[id].vel.xyz;
     vec3 prev_vel = vel;
     vec3 new_vel = vec3(0.0);
@@ -87,36 +115,63 @@ void move_boids() {
     vec3 total_vel = vec3(0.0);
     vec3 total_pos = vec3(0.0);
 
-    for (uint i = 0; i < in_buffer.data.length(); i++) {
+    uint cell_id = uint(in_buffer.data[id].cell_id);
+    uint[27] adj = get_adjacent_cells(cell_id);
 
-        vec3 other_pos = in_buffer.data[i].pos.xyz;
+    uint test = 0;
 
-        vec3 other_offset = other_pos - params.world_center;
-        other_offset = mod(other_offset + half_size, params.world_size) - half_size; 
+    for (uint i = 0; i < adj.length(); i++){ // iterate through adjacent cells
+        uint curr_id = adj[i];  
+        if (curr_id >= cell_count) {continue;} // continue if cell is out of bounds
 
-        other_pos = params.world_center + other_offset;
+        CellData cell_data = cell_counts.data[curr_id]; // count, offset
 
-        vec3 other_vel = in_buffer.data[i].vel.xyz;
+        for (uint j = 0; j < cell_data.count; j++) { // iterate through boids in cell
+            uint other_id = cell_indices.indices[cell_data.offset + j];
 
-        vec3 diff = pos - other_pos;
+            if (other_id == 0){test = 1;}
 
-        if (diff == vec3(0.0)) {continue;}
+            vec3 other_pos = in_buffer.data[other_id].pos.xyz;
 
-        float dist = length(diff);
+            vec3 other_offset = other_pos - params.world_center;
+            other_offset = mod(other_offset + half_size, params.world_size) - half_size; 
 
-        if (dist < 2.0 && dist > 0.001) { // separation
-            vec3 direction = normalize(diff);
-            new_vel += (direction / dist);
-        }
-        if (dist < params.alignment_dist && dist > 0.001) { // alignment
-            total_vel += other_vel;
-            alignment_neighbors++;
-        }
-        if (dist < params.cohesion_dist && dist > 0.001) { // cohesion
-            total_pos += other_pos;
-            cohesion_neighbors++;
+            other_pos = params.world_center + other_offset;
+
+            vec3 other_vel = in_buffer.data[other_id].vel.xyz;
+
+            vec3 diff = pos - other_pos;
+
+            if (diff == vec3(0.0)) {continue;}
+
+            float dist = length(diff);
+
+            
+            uint other_fish_type = uint(in_buffer.data[other_id].data.w);
+            float separation_dist = params.separation_dist;
+
+            if (fish_type != other_fish_type){separation_dist *= 3.0;}
+
+            if (dist < separation_dist && dist > 0.001) { // separation
+                vec3 direction = normalize(diff);
+                new_vel += (direction * ((separation_dist) / dist));
+            }
+
+            
+            if (fish_type != other_fish_type){continue;}
+
+            if (dist < params.alignment_dist && dist > 0.001) { // alignment
+                total_vel += other_vel;
+                alignment_neighbors++;
+            }
+            if (dist < params.cohesion_dist && dist > 0.001) { // cohesion
+                total_pos += other_pos;
+                cohesion_neighbors++;
+            }
         }
     }
+
+    if (id == 0){test = 2;}
 
     // avoidance
     for (uint i = 0; i < avoid.positions.length(); i++){
@@ -124,9 +179,9 @@ void move_boids() {
         vec3 other_pos = avoid.positions[i].xyz;
 
         vec3 other_offset = other_pos - params.world_center;
-        offset = mod(other_offset + half_size, params.world_size) - half_size; 
+        other_offset = mod(other_offset + half_size, params.world_size) - half_size; 
 
-        other_offset = params.world_center + offset;
+        other_offset = params.world_center + other_offset;
 
         vec3 diff = pos - other_pos;
         if (diff == vec3(0.0)) {
@@ -135,7 +190,7 @@ void move_boids() {
 
         float dist = length(diff);
 
-        if (dist < params.interact_dist * interaction_scale && dist > 0.001) { // separation again
+        if (dist < params.interact_dist && dist > 0.001) { // avoidance
             vec3 direction = normalize(diff);
             new_vel += (direction * ((params.interact_dist * 2.0) / dist)) * 10.0;
         }
@@ -195,9 +250,13 @@ void move_boids() {
     pos = params.world_center + offset;
 
 
-    // pass to out buffer
+    local_pos = pos - min_bounds;
+    ivec3 c = clamp(ivec3(floor(local_pos / float(cell_size))), ivec3(0), ivec3(int(cell_width) - 1));
+    uint new_cell_id = uint(c.x + c.y * int(cell_width) + c.z * int(cell_width * cell_width));
+
+    // pass to boid out buffer
     float anim_offset = mod(data.z + (params.delta * length(clamp(vel - prev_vel,0.0, 10.0)) + (length(vel) * 0.0001)), 100.0); // animation offset for the shader speeds up by accel
-    out_buffer.data[id] = BoidData(vec4(pos, 0.0), vec4(vel, 0.0), vec4(data.x, data.y, anim_offset, 0.0), vec4(0.0));
+    out_buffer.data[id] = BoidData(vec4(pos, 0.0), vec4(vel, 0.0), vec4(data.x, data.y, anim_offset, float(fish_type)), vec3(0.0), new_cell_id);
 
 
     // send to multimesh
@@ -210,8 +269,8 @@ void move_boids() {
     mm_buffer.data[base + 0] = vec4(rot[0].x, rot[1].x, rot[2].x, pos.x);
     mm_buffer.data[base + 1] = vec4(rot[0].y, rot[1].y, rot[2].y, pos.y);
     mm_buffer.data[base + 2] = vec4(rot[0].z, rot[1].z, rot[2].z, pos.z);
-    mm_buffer.data[base + 3] = vec4(data.y, data.x, distance(pos, avoid.positions[0].xyz), anim_offset); // custom data (speed, size, vel, anim_offset) 
-
+    mm_buffer.data[base + 3] = vec4(test, data.x, float(fish_type), anim_offset); // custom data
+    // (test (int), size, fish_type, anim_offset)
 }
 
 
@@ -223,4 +282,26 @@ mat3 look_rot(vec3 forward, vec3 up){
     vec3 x = normalize(cross(up, z));
     vec3 y = cross(z, x);
     return mat3(x, y, z);
+}
+
+uint[27] get_adjacent_cells(uint cell_id){
+    uint[27] adjacent; 
+
+    ivec3 base_coord = ivec3(
+        int(cell_id % cell_width),
+        int((cell_id / cell_width) % cell_width),
+        int(cell_id / (cell_width * cell_width))
+    );
+
+    int idx = 0;
+    for (int dz = -1; dz <= 1; dz++) {
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                ivec3 n_coord = (base_coord + ivec3(dx, dy, dz) + int(cell_width)) % int(cell_width);
+                adjacent[idx++] = uint(n_coord.x + n_coord.y * int(cell_width) + n_coord.z * int(cell_width * cell_width));
+            }
+        }
+    }
+
+    return adjacent;
 }

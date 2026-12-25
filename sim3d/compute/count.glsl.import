@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://d3hhe0p57vkr3"
+path="res://.godot/imported/count.glsl-3ba5db768410a38b61a5eb8444c79ac3.res"
+
+[deps]
+
+source_file="res://sim3d/compute/count.glsl"
+dest_files=["res://.godot/imported/count.glsl-3ba5db768410a38b61a5eb8444c79ac3.res"]
+
+[params]
+

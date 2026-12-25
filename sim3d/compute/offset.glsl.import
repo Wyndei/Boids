@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c235uroi8qw38"
+path="res://.godot/imported/offset.glsl-4221bf4b0d10aed4a72b512ed36582dc.res"
+
+[deps]
+
+source_file="res://sim3d/compute/offset.glsl"
+dest_files=["res://.godot/imported/offset.glsl-4221bf4b0d10aed4a72b512ed36582dc.res"]
+
+[params]
+

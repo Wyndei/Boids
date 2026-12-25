@@ -4,6 +4,7 @@ class_name BoidsMM
 
 @export var count : int = 100
 @export var world_size : int = 200
+@export var cell_width : int = 20
 
 @export_range(0.0,100.0) var separation_dist : float = 2.0
 @export_range(0.0,100.0) var alignment_dist : float = 4.0
@@ -26,23 +27,41 @@ var velocities : Array[Vector3]
 var rd: RenderingDevice
 
 var logic_shader : RID
+var logic_pipeline : RID
+
+var count_shader : RID
+var count_pipeline : RID
+var offset_shader : RID
+var offset_pipeline : RID
+var ids_shader : RID
+var ids_pipeline : RID
 
 var mm_buffer_rid: RID
-
 var data_rid_a : RID
 var data_rid_b : RID
+var avoid_rid : RID
+var cell_counts_rid : RID
+var cell_ids_rid : RID
+
 
 var ping_state: bool = false
 
 var data : PackedByteArray
 var avoid_data : PackedByteArray
+var cell_count_data : PackedByteArray
+var cell_ids_data : PackedByteArray
 
-var avoid_rid : RID
 
 var logic_set_ping : RID
 var logic_set_pong : RID
 
-var logic_pipeline : RID
+var count_set_ping : RID
+var count_set_pong : RID
+var offset_set_ping : RID
+var offset_set_pong : RID
+var ids_set_ping : RID
+var ids_set_pong : RID
+
 
 var running : bool = false
 
@@ -95,19 +114,22 @@ func start_boids():
 		
 		var size : float =  (((pow((randf()-0.5) * 2.0, 10.0) + 1.0)/2.0) * 3.0) + 1.0
 		
+		var speed : float = randf_range(1.0, 2.0)
 		
-		var speed : float = randf_range(0.5, 2.0)
+		var type : int = randi_range(0,4)
 		
 		vectors.append(Vector4(positions[n].x,positions[n].y,positions[n].z, 0.0))
 		vectors.append(Vector4(velocities[n].x,velocities[n].y,velocities[n].z, 0.0))
-		vectors.append(Vector4(size, speed, 0.0, 0.0))
-		vectors.append(Vector4(0.0, 0.0, 0.0, 0.0))
+		vectors.append(Vector4(size, speed, 0.0, type)) # animation offset in z
+		vectors.append(Vector4(0.0, 0.0, 0.0, 0.0)) # cell id in w
 	
 	data = vectors.to_byte_array()
 
 	data_rid_a = rd.storage_buffer_create(data.size(), data)
 	data_rid_b = rd.storage_buffer_create(data.size(), data)
 	
+	
+	# multimesh data
 	var stride : int = 16
 	var init_data := PackedFloat32Array()
 	init_data.resize(count * stride)
@@ -121,6 +143,7 @@ func start_boids():
 	mm_uniform.add_id(mm_buffer_rid)
 	
 	
+	# avoidance
 	var avoid_pos : PackedVector4Array
 	
 	for n in avoid_list:
@@ -134,12 +157,52 @@ func start_boids():
 	avoid_uniform.binding = 3
 	avoid_uniform.add_id(avoid_rid)
 	
-	#only logic for this one
-	var logic := load("res://sim3d/boid_logic_3d.glsl")
+	## partitioning
+	
+	var cell_count : PackedInt32Array
+	cell_count.resize((cell_width * cell_width * cell_width) * 2)
+	cell_count_data = cell_count.to_byte_array()
+	cell_counts_rid = rd.storage_buffer_create(cell_count_data.size(), cell_count_data)
+	
+	var cell_counts_uniform: RDUniform = RDUniform.new()
+	cell_counts_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	cell_counts_uniform.binding = 4
+	cell_counts_uniform.add_id(cell_counts_rid)
+	
+	var ids_count : PackedInt32Array
+	ids_count.resize(count)
+	cell_ids_data = ids_count.to_byte_array()
+	cell_ids_rid = rd.storage_buffer_create(cell_ids_data.size(), cell_ids_data)
+	
+	var cell_ids_uniform : RDUniform = RDUniform.new()
+	cell_ids_uniform.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
+	cell_ids_uniform.binding = 5
+	cell_ids_uniform.add_id(cell_ids_rid)
+	
+	
+	# logic
+	var logic := load("res://sim3d/compute/boid_logic_3d.glsl")
 	var logic_spirv: RDShaderSPIRV = logic.get_spirv()
 	logic_shader = rd.shader_create_from_spirv(logic_spirv)
 	logic_pipeline = rd.compute_pipeline_create(logic_shader)
 	
+	# partition
+	var part_count := load("res://sim3d/compute/count.glsl")
+	var count_spirv: RDShaderSPIRV = part_count.get_spirv()
+	count_shader = rd.shader_create_from_spirv(count_spirv)
+	count_pipeline = rd.compute_pipeline_create(count_shader)
+	
+	var part_offset := load("res://sim3d/compute/offset.glsl")
+	var offset_spirv: RDShaderSPIRV = part_offset.get_spirv()
+	offset_shader = rd.shader_create_from_spirv(offset_spirv)
+	offset_pipeline = rd.compute_pipeline_create(offset_shader)
+	
+	var part_ids := load("res://sim3d/compute/ids.glsl")
+	var ids_spirv: RDShaderSPIRV = part_ids.get_spirv()
+	ids_shader = rd.shader_create_from_spirv(ids_spirv)
+	ids_pipeline = rd.compute_pipeline_create(ids_shader)
+	
+	# ping-pong uniforms
 	var uniform_in_a : RDUniform = RDUniform.new()
 	uniform_in_a.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
 	uniform_in_a.binding = 1
@@ -150,7 +213,27 @@ func start_boids():
 	uniform_out_b.binding = 2
 	uniform_out_b.add_id(data_rid_b)
 	
-	logic_set_ping = rd.uniform_set_create([mm_uniform, uniform_in_a, uniform_out_b, avoid_uniform], logic_shader, 0)
+	logic_set_ping = rd.uniform_set_create([mm_uniform, 
+											uniform_in_a, 
+											uniform_out_b, 
+											avoid_uniform,
+											cell_counts_uniform,
+											cell_ids_uniform
+											], logic_shader, 0)
+	
+	count_set_ping = rd.uniform_set_create([uniform_in_a,
+											cell_counts_uniform,
+											cell_ids_uniform
+											], count_shader, 0)
+	offset_set_ping = rd.uniform_set_create([uniform_in_a,
+											cell_counts_uniform,
+											cell_ids_uniform
+											], offset_shader, 0)
+	ids_set_ping = rd.uniform_set_create([uniform_in_a,
+											cell_counts_uniform,
+											cell_ids_uniform
+											], ids_shader, 0)
+											
 	
 	var uniform_in_b : RDUniform = RDUniform.new()
 	uniform_in_b.uniform_type = RenderingDevice.UNIFORM_TYPE_STORAGE_BUFFER
@@ -162,13 +245,33 @@ func start_boids():
 	uniform_out_a.binding = 2
 	uniform_out_a.add_id(data_rid_a)
 	
-	logic_set_pong = rd.uniform_set_create([mm_uniform, uniform_in_b, uniform_out_a, avoid_uniform], logic_shader, 0)
+	logic_set_pong = rd.uniform_set_create([mm_uniform, 
+											uniform_in_b, 
+											uniform_out_a, 
+											avoid_uniform,
+											cell_counts_uniform,
+											cell_ids_uniform
+											], logic_shader, 0)
 	
+	count_set_pong = rd.uniform_set_create([uniform_in_b,
+											cell_counts_uniform,
+											cell_ids_uniform
+											], count_shader, 0)
+	offset_set_pong = rd.uniform_set_create([uniform_in_b,
+											cell_counts_uniform,
+											cell_ids_uniform
+											], offset_shader, 0)
+	ids_set_pong = rd.uniform_set_create([uniform_in_b,
+											cell_counts_uniform,
+											cell_ids_uniform
+											], ids_shader, 0)
 	running = true
 	
 
 func dispatch(current_state : bool):
 	
+	
+	# avoidance
 	var avoid_pos : PackedVector4Array
 	for n in avoid_list:
 		avoid_pos.append(Vector4(n.global_position.x, n.global_position.y, n.global_position.z, 0.0))
@@ -176,10 +279,10 @@ func dispatch(current_state : bool):
 		
 	avoid_data = avoid_pos.to_byte_array()
 	rd.buffer_update(avoid_rid, 0, avoid_data.size(), avoid_data)
+	rd.buffer_clear(cell_counts_rid, 0, cell_count_data.size()) # reset cell counts to 0 before dispach
 	
-	
+	# push constants
 	var delta : float = (Time.get_ticks_usec() - time_usec) / 1_000_000.0
-	#print(delta)
 	var push_constant: PackedFloat32Array = ([
 		separation_strength,
 		alignment_strength,
@@ -199,13 +302,35 @@ func dispatch(current_state : bool):
 	time_usec = Time.get_ticks_usec() 
 	
 	var active_logic_set : RID = logic_set_ping if not current_state else logic_set_pong
+	var active_count_set : RID = count_set_ping if not current_state else count_set_pong
+	var active_offset_set : RID = offset_set_ping if not current_state else offset_set_pong
+	var active_ids_set : RID = ids_set_ping if not current_state else ids_set_pong
 	
 	var compute_list := rd.compute_list_begin()
+	#partition cells first
+	rd.compute_list_bind_compute_pipeline(compute_list, count_pipeline)
+	rd.compute_list_bind_uniform_set(compute_list, active_count_set, 0)
+	rd.compute_list_dispatch(compute_list, 512,1,1)
+	
+	rd.compute_list_add_barrier(compute_list)
+	
+	rd.compute_list_bind_compute_pipeline(compute_list, offset_pipeline)
+	rd.compute_list_bind_uniform_set(compute_list, active_offset_set, 0)
+	rd.compute_list_dispatch(compute_list, 512,1,1)
+	
+	rd.compute_list_add_barrier(compute_list)
+	
+	rd.compute_list_bind_compute_pipeline(compute_list, ids_pipeline)
+	rd.compute_list_bind_uniform_set(compute_list, active_ids_set, 0)
+	rd.compute_list_dispatch(compute_list, 512,1,1)
+	
+	rd.compute_list_add_barrier(compute_list)
+	
+	# then move
 	rd.compute_list_bind_compute_pipeline(compute_list, logic_pipeline)
 	rd.compute_list_bind_uniform_set(compute_list, active_logic_set, 0)
 	rd.compute_list_set_push_constant(compute_list, push_constant.to_byte_array(), push_constant.size() * 4)
 	rd.compute_list_dispatch(compute_list, 512,1,1)
-	
 	
 	rd.compute_list_end()
 	

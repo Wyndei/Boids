@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c8d8wdqprljqo"]
 
-[ext_resource type="Script" uid="uid://cl4an78uevjub" path="res://simulation/BoidsRect.gd" id="1_f1wwy"]
+[ext_resource type="Script" uid="uid://cl4an78uevjub" path="res://sim2d/BoidsRect.gd" id="1_f1wwy"]
 
 [node name="Boids" type="Control" unique_id=921498834]
 layout_mode = 3

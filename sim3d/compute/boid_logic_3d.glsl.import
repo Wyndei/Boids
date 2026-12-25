@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://c3kwd3lbfl3mg"
+path="res://.godot/imported/boid_logic_3d.glsl-d188d3e58c7970183068e24ae702c418.res"
+
+[deps]
+
+source_file="res://sim3d/compute/boid_logic_3d.glsl"
+dest_files=["res://.godot/imported/boid_logic_3d.glsl-d188d3e58c7970183068e24ae702c418.res"]
+
+[params]
+

@@ -17,7 +17,7 @@ struct BoidData {
     vec4 pos;
     vec4 vel;
     vec4 data;
-    vec3 a; // padding
+    vec3 scalar;
     float cell_id; 
 };
 
@@ -64,6 +64,7 @@ layout(push_constant, std430) uniform Params {
 
 void move_boids();
 mat3 look_rot(vec3 forward, vec3 up);
+vec3 clamp_pitch(vec3 vel, float max_pitch_rad);
 
 uint[27] get_adjacent_cells(uint cell_id);
 
@@ -103,7 +104,7 @@ void move_boids() {
 
     vec4 data = in_buffer.data[id].data.xyzw; 
     uint fish_type = uint(in_buffer.data[id].data.w);
-
+    vec3 scalar = in_buffer.data[id].scalar.xyz;
 
     // movement
     vec3 vel = in_buffer.data[id].vel.xyz;
@@ -148,9 +149,11 @@ void move_boids() {
 
             
             uint other_fish_type = uint(in_buffer.data[other_id].data.w);
-            float separation_dist = params.separation_dist;
+            float separation_dist = params.separation_dist * scalar.x;
 
-            if (fish_type != other_fish_type){separation_dist *= 3.0;}
+            
+
+            if (fish_type != other_fish_type){separation_dist *= 2.0;}
 
             if (dist < separation_dist && dist > 0.001) { // separation
                 vec3 direction = normalize(diff);
@@ -160,11 +163,11 @@ void move_boids() {
             
             if (fish_type != other_fish_type){continue;}
 
-            if (dist < params.alignment_dist && dist > 0.001) { // alignment
+            if (dist < params.alignment_dist * scalar.y && dist > 0.001) { // alignment
                 total_vel += other_vel;
                 alignment_neighbors++;
             }
-            if (dist < params.cohesion_dist && dist > 0.001) { // cohesion
+            if (dist < params.cohesion_dist * scalar.z && dist > 0.001) { // cohesion
                 total_pos += other_pos;
                 cohesion_neighbors++;
             }
@@ -235,6 +238,8 @@ void move_boids() {
     float new_speed  = length(mix(vel, new_vel, 0.5)); 
     vel = new_dir * new_speed;
 
+    vel = clamp_pitch(vel, 7*PI/16);
+
     vel *= 0.6; // damping
 
     if (length(vel) < 10.0) { // speed cap
@@ -256,7 +261,7 @@ void move_boids() {
 
     // pass to boid out buffer
     float anim_offset = mod(data.z + (params.delta * length(clamp(vel - prev_vel,0.0, 10.0)) + (length(vel) * 0.0001)), 100.0); // animation offset for the shader speeds up by accel
-    out_buffer.data[id] = BoidData(vec4(pos, 0.0), vec4(vel, 0.0), vec4(data.x, data.y, anim_offset, float(fish_type)), vec3(0.0), new_cell_id);
+    out_buffer.data[id] = BoidData(vec4(pos, 0.0), vec4(vel, 0.0), vec4(data.x, data.y, anim_offset, float(fish_type)), scalar, new_cell_id);
 
 
     // send to multimesh
@@ -282,6 +287,24 @@ mat3 look_rot(vec3 forward, vec3 up){
     vec3 x = normalize(cross(up, z));
     vec3 y = cross(z, x);
     return mat3(x, y, z);
+}
+
+vec3 clamp_pitch(vec3 vel, float max_pitch_rad) {
+    float horiz_speed = length(vel.xz);
+    
+    if (horiz_speed < 0.0001) {
+        return vec3(0.0, 0.0, 1.0) * length(vel);
+    }
+
+    float max_y = horiz_speed * tan(max_pitch_rad);
+    
+    if (abs(vel.y) > max_y) {
+        float speed = length(vel);
+        vel.y = sign(vel.y) * max_y;
+        vel = normalize(vel) * speed;
+    }
+    
+    return vel;
 }
 
 uint[27] get_adjacent_cells(uint cell_id){

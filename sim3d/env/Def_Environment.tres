@@ -27,5 +27,5 @@ glow_hdr_scale = 3.25
 fog_mode = 1
 fog_light_color = Color(0.18239999, 0.6230399, 0.96, 1)
 fog_density = 1.0
-fog_depth_curve = 0.43527535
-fog_depth_end = 250.0
+fog_depth_curve = 1.1892081
+fog_depth_end = 350.0

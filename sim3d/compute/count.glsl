@@ -11,7 +11,7 @@ struct BoidData {
     vec4 pos;
     vec4 vel;
     vec4 data;
-    vec3 a; // padding
+    vec3 scalar;
     float cell_id; 
 };
 

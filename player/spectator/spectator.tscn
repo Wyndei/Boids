@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dyxoxdvt6jpbx"]
 
-[ext_resource type="Script" uid="uid://d4invxk2tu28p" path="res://cam/Spectator.gd" id="1_dd5sc"]
+[ext_resource type="Script" uid="uid://d4invxk2tu28p" path="res://player/spectator/Spectator.gd" id="1_dd5sc"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_kdcuc"]
 

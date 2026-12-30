@@ -8,11 +8,11 @@ group_uniforms textures;
 uniform sampler2D tuna_texture : filter_nearest_mipmap, source_color;
 uniform sampler2D tang_texture : filter_nearest_mipmap, source_color;
 
-group_uniforms swim;
-uniform float swim_speed : hint_range(0.0, 10.0, 0.01) = 1.0;
-uniform float rotate_amount : hint_range(0.0, 10.0, 0.01) = 1.0;
-uniform float tail_amount : hint_range(0.0, 10.0, 0.01) = 1.0;
-uniform float tail_pivot : hint_range(0.0, 10.0, 0.01) = 0.5;
+group_uniforms thresholds;
+uniform float tuna    = 0.0;
+uniform float tang    = 1.0;
+uniform float herring = 2.0;
+uniform float salmon  = 3.0;
 
 varying vec4 custom_data;
 varying float vert_type;
@@ -26,6 +26,23 @@ void vertex() {
 	// select fish
 	float fish_type = float(custom_data.z);
 	vert_type = (vertex_color.r) * float(fish_count);
+	
+	float swim_speed = 1.0;
+	float rotate_amount = 1.0;
+	float tail_amount = 1.0;
+	float tail_pivot = 1.0;
+	float res = 1.0;
+	
+	if (distance(tuna, custom_data.z) < 0.1){
+		tail_pivot = 0.5;
+	}
+	
+	if (distance(tang, custom_data.z) < 0.1){
+		tail_amount = 0.5;
+		tail_pivot = 0.05;
+		res = 2.0;
+	}
+	
 	
 	if (distance(fish_type, vert_type) < 0.1){ // only animate mesh of fish
 		float t = custom_data.w * 10.0;
@@ -41,8 +58,8 @@ void vertex() {
 		VERTEX.x = (pos.x*cosa - pos.y*sina); // rotation
 		VERTEX.y = (pos.x*sina + pos.y*cosa);
 		
-		VERTEX.x += sin((VERTEX.z * 0.5 + t) * 4.0 * swim_speed) * 0.05 * ((-VERTEX.z + tail_pivot) * 5.0 * tail_amount);
-		VERTEX.y += sin((VERTEX.x - t) * 0.25 * swim_speed) * 0.025;
+		VERTEX.x += sin((VERTEX.z * 0.5 + t) * 4.0 * res *  swim_speed) * 0.05 * ((-VERTEX.z + tail_pivot) * 5.0 * res * tail_amount);
+		VERTEX.y += sin((VERTEX.x - (t * res)) * 0.25 * res) * 0.025;
 		
 		VERTEX *= custom_data.y;
 	}
@@ -53,11 +70,6 @@ void vertex() {
 
 void fragment() {
 	vec3 color = vec3(1.0);
-	
-	float tuna    = 0.0;
-	float tang    = 1.0;
-	float herring = 2.0;
-	float salmon  = 3.0;
 	
 	if (distance(tuna, custom_data.z) < 0.1){color = texture(tuna_texture,UV).rgb;}
 	

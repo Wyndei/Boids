@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://dnoqglvp866so"]
+
+[ext_resource type="Environment" uid="uid://cavwmwx35rx3q" path="res://sim3d/env/Def_Environment.tres" id="1_0x37s"]
+[ext_resource type="Script" uid="uid://soq1b8betn5a" path="res://water/water.gd" id="2_ywtt1"]
+[ext_resource type="PackedScene" uid="uid://dyxoxdvt6jpbx" path="res://player/spectator/spectator.tscn" id="3_0ebu4"]
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_txo3v"]
+size = Vector2(1000, 1000)
+
+[node name="WaterTest" type="Node3D" unique_id=57335000]
+
+[node name="Env" type="Node3D" parent="." unique_id=12159620]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Env" unique_id=1547733154]
+environment = ExtResource("1_0x37s")
+
+[node name="Sun" type="DirectionalLight3D" parent="Env" unique_id=1412658222]
+transform = Transform3D(0.8858455, 0.29936844, 0.35448033, -0.017162064, -0.74233454, 0.6698097, 0.463663, -0.59943146, -0.6524558, 0, 0, 0)
+
+[node name="Ocean" type="MeshInstance3D" parent="." unique_id=699835556]
+mesh = SubResource("PlaneMesh_txo3v")
+script = ExtResource("2_ywtt1")
+
+[node name="Waves" type="Node" parent="Ocean" unique_id=727976056]
+
+[node name="Node2" type="Node" parent="Ocean" unique_id=341707981]
+
+[node name="Node3" type="Node" parent="Ocean" unique_id=2125036935]
+
+[node name="Spectator" parent="." unique_id=762592508 instance=ExtResource("3_0ebu4")]

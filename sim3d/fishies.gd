@@ -2,9 +2,15 @@
 extends MultiMeshInstance3D
 class_name BoidsMM
 
+@export var paused : bool = false
+
 @export var count : int = 100
 @export var world_size : int = 200
 @export var cell_width : int = 20
+
+@export var frame_skip : int = 0
+var curr_frame : int = 0
+
 
 @export_range(0.0,100.0) var separation_dist : float = 2.0
 @export_range(0.0,100.0) var alignment_dist : float = 4.0
@@ -21,56 +27,14 @@ class_name BoidsMM
 
 @export var mesh : Mesh
 
-var positions : Array[Vector3]
-var velocities : Array[Vector3]
-
-var rd: RenderingDevice
-
-var logic_shader : RID
-var logic_pipeline : RID
-
-var count_shader : RID
-var count_pipeline : RID
-var offset_shader : RID
-var offset_pipeline : RID
-var ids_shader : RID
-var ids_pipeline : RID
-
-var mm_buffer_rid: RID
-var data_rid_a : RID
-var data_rid_b : RID
-var avoid_rid : RID
-var cell_counts_rid : RID
-var cell_ids_rid : RID
-
-
-var ping_state: bool = false
-
-var data : PackedByteArray
-var avoid_data : PackedByteArray
-var cell_count_data : PackedByteArray
-var cell_ids_data : PackedByteArray
-
-
-var logic_set_ping : RID
-var logic_set_pong : RID
-
-var count_set_ping : RID
-var count_set_pong : RID
-var offset_set_ping : RID
-var offset_set_pong : RID
-var ids_set_ping : RID
-var ids_set_pong : RID
-
-
 var running : bool = false
 
-var time_usec: int = 0
 
 func _ready() -> void:
-	start_boids()
+	init_boids()
 
-func start_boids():
+
+func init_boids():
 	
 	time_usec = Time.get_ticks_usec()
 	
@@ -113,10 +77,11 @@ func start_boids():
 		
 		
 		var type : int = randi_range(0,1)
+		type = 0
 		
 		var size : float = 1.0
 		var speed : float = 1.0
-		var scalar : Vector3 = Vector3(1.0, 1.0, 1.0)
+		var scalar : Vector3 = Vector3(1.0, 1.0, 1.0) # separation alignment cohesion
 		
 		if type == 0: # tuna
 			size =  (((pow((randf()-0.5) * 2.0, 10.0) + 1.0)/2.0) * 3.0) + 1.0
@@ -125,8 +90,8 @@ func start_boids():
 		
 		if type == 1: # tang
 			size =  (((pow((randf()-0.5) * 2.0, 10.0) + 1.0)/2.0) * 3.0) + 1.0
-			speed = randf_range(0.5, 1.5)
-			scalar = Vector3(0.5, 0.2, 2.0)
+			speed = randf_range(0.25, 0.5)
+			scalar = Vector3(0.25, 0.25, 0.25)
 		
 		vectors.append(Vector4(positions[n].x,positions[n].y,positions[n].z, 0.0))
 		vectors.append(Vector4(velocities[n].x,velocities[n].y,velocities[n].z, 0.0))
@@ -276,10 +241,77 @@ func start_boids():
 											cell_ids_uniform
 											], ids_shader, 0)
 	running = true
+
+
+func _physics_process(_delta: float) -> void:
+	var aabb_pos = world_follow.global_position + Vector3(-500,-500,-500)
+	custom_aabb = AABB(aabb_pos, Vector3(1000,1000,1000))
 	
+	if !running or paused:
+		return
+	
+	
+	#print(curr_frame)
+	curr_frame = clamp(curr_frame, 0, frame_skip)
+	if frame_skip != curr_frame:
+		curr_frame += 1
+		return
+	curr_frame = 0
+	
+	var current_state : bool = ping_state
+	ping_state = !ping_state
+	
+	
+	RenderingServer.call_on_render_thread(func(): dispatch(current_state),)
+
+
+# render thread 
+
+
+var positions : Array[Vector3]
+var velocities : Array[Vector3]
+
+var rd: RenderingDevice
+
+var logic_shader : RID
+var logic_pipeline : RID
+
+var count_shader : RID
+var count_pipeline : RID
+var offset_shader : RID
+var offset_pipeline : RID
+var ids_shader : RID
+var ids_pipeline : RID
+
+var mm_buffer_rid: RID
+var data_rid_a : RID
+var data_rid_b : RID
+var avoid_rid : RID
+var cell_counts_rid : RID
+var cell_ids_rid : RID
+
+var ping_state: bool = false
+
+var data : PackedByteArray
+var avoid_data : PackedByteArray
+var cell_count_data : PackedByteArray
+var cell_ids_data : PackedByteArray
+
+
+var logic_set_ping : RID
+var logic_set_pong : RID
+
+var count_set_ping : RID
+var count_set_pong : RID
+var offset_set_ping : RID
+var offset_set_pong : RID
+var ids_set_ping : RID
+var ids_set_pong : RID
+
+var time_usec: int = 0
+
 
 func dispatch(current_state : bool):
-	
 	
 	# avoidance
 	var avoid_pos : PackedVector4Array
@@ -343,18 +375,4 @@ func dispatch(current_state : bool):
 	rd.compute_list_dispatch(compute_list, 512,1,1)
 	
 	rd.compute_list_end()
-	
-
-func _physics_process(_delta: float) -> void:
-	
-	var aabb_pos = world_follow.global_position + Vector3(-500,-500,-500)
-	custom_aabb = AABB(aabb_pos, Vector3(1000,1000,1000))
-	
-	if !running:
-		return
-	
-	var current_state : bool = ping_state
-	ping_state = !ping_state
-	
-	RenderingServer.call_on_render_thread(func(): dispatch(current_state),)
 	

@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://bj51oc8jpkx1y"]
+
+[ext_resource type="Script" uid="uid://d4isvb7cmu6ot" path="res://player/seal/seal_controller.gd" id="1_4uxyx"]
+[ext_resource type="PackedScene" uid="uid://d2te6i6gcp4f1" path="res://player/seal/model/seal.tscn" id="1_u41td"]
+
+[node name="SealController" type="CharacterBody3D" unique_id=2059417689 node_paths=PackedStringArray("seal_chain")]
+script = ExtResource("1_4uxyx")
+mouse_sensitivity = 0.05
+speed = 300.0
+seal_chain = NodePath("seal/SealRig/Skeleton3D/SealChain")
+
+[node name="seal" parent="." unique_id=914847987 instance=ExtResource("1_u41td")]
+
+[node name="SealChain" parent="seal/SealRig/Skeleton3D" parent_id_path=PackedInt32Array(914847987, 1553249629) index="1" unique_id=76796412]
+head_bone = 8
+neck_bone = 7
+torso_bone = 0
+turn_speed = 1.0
+
+[node name="CamPivot" type="Node3D" parent="." unique_id=327342552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.20177269, -0.62821233)
+
+[node name="CamArm" type="SpringArm3D" parent="CamPivot" unique_id=1847750868]
+
+[node name="CamOffset" type="Node3D" parent="CamPivot/CamArm" unique_id=406918782]
+
+[node name="Camera" type="Camera3D" parent="CamPivot/CamArm/CamOffset" unique_id=1194597727]
+
+[editable path="seal"]

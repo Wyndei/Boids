@@ -127,11 +127,14 @@ void move_boids() {
 
         CellData cell_data = cell_counts.data[curr_id]; // count, offset
 
+
+        uint boids_checked = 0;
         for (uint j = 0; j < cell_data.count; j++) { // iterate through boids in cell
             uint other_id = cell_indices.indices[cell_data.offset + j];
-
+            
+            if (boids_checked > 6){break;}
             if (other_id == 0){test = 1;}
-
+            
             vec3 other_pos = in_buffer.data[other_id].pos.xyz;
 
             vec3 other_offset = other_pos - params.world_center;
@@ -171,6 +174,8 @@ void move_boids() {
                 total_pos += other_pos;
                 cohesion_neighbors++;
             }
+
+            boids_checked++;
         }
     }
 

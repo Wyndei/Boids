@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://d2te6i6gcp4f1"]
+
+[ext_resource type="PackedScene" uid="uid://cghhq8xxgtnsl" path="res://player/seal/model/seal.glb" id="1_tiq8h"]
+[ext_resource type="Material" uid="uid://2y673sqcvm0k" path="res://player/seal/model/seal.tres" id="2_44p7j"]
+[ext_resource type="Material" uid="uid://bhiigktm2i5fp" path="res://player/seal/model/whiskers.tres" id="3_rybp6"]
+[ext_resource type="Script" uid="uid://bjbwlfg6o41qk" path="res://player/seal/model/bone_modifier.gd" id="5_cidkr"]
+
+[node name="seal" unique_id=914847987 instance=ExtResource("1_tiq8h")]
+
+[node name="Seal" parent="SealRig/Skeleton3D" parent_id_path=PackedInt32Array(874618911) index="0" unique_id=594464959]
+surface_material_override/0 = ExtResource("2_44p7j")
+surface_material_override/1 = ExtResource("3_rybp6")
+
+[node name="SealChain" type="SkeletonModifier3D" parent="SealRig/Skeleton3D" parent_id_path=PackedInt32Array(874618911) index="1" unique_id=76796412 node_paths=PackedStringArray("skeleton")]
+unique_name_in_owner = false
+process_mode = 0
+process_priority = 0
+process_physics_priority = 0
+process_thread_group = 0
+physics_interpolation_mode = 0
+auto_translate_mode = 0
+editor_description = ""
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+rotation_edit_mode = 0
+rotation_order = 2
+top_level = false
+visible = true
+visibility_parent = NodePath("")
+active = true
+influence = 1.0
+script = ExtResource("5_cidkr")
+bones_ready = true
+torso_bone = 9
+skeleton = NodePath("..")
+root_bone = 9
+chain = Array[int]([10, 11, 12, 13, 14, 15, 16])
+metadata/_custom_type_script = "uid://bjbwlfg6o41qk"
+
+[node name="SealLookNeck" type="LookAtModifier3D" parent="SealRig/Skeleton3D" parent_id_path=PackedInt32Array(874618911) index="2" unique_id=1252877072]
+bone_name = "Head"
+bone = 8
+forward_axis = 2
+primary_rotation_axis = 0
+duration = 0.5
+transition_type = 7
+ease_type = 2
+use_angle_limitation = true
+symmetry_limitation = true
+primary_limit_angle = 1.2217305
+primary_damp_threshold = 0.24
+secondary_limit_angle = 2.0943952
+secondary_damp_threshold = 0.75
+
+[node name="SealLookHead" type="LookAtModifier3D" parent="SealRig/Skeleton3D" parent_id_path=PackedInt32Array(874618911) index="3" unique_id=94653479]
+bone_name = "Head"
+bone = 8
+forward_axis = 2
+primary_rotation_axis = 0
+duration = 0.5
+transition_type = 7
+ease_type = 2
+use_angle_limitation = true
+symmetry_limitation = true
+primary_limit_angle = 1.2217305
+primary_damp_threshold = 0.24
+secondary_limit_angle = 2.0943952
+secondary_damp_threshold = 0.75

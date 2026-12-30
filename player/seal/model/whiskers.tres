@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://bhiigktm2i5fp"]
+
+[ext_resource type="Shader" uid="uid://17jqpxell5rd" path="res://player/seal/model/seal_whiskers.gdshader" id="1_b861g"]
+[ext_resource type="Texture2D" uid="uid://cxiulabn2pr2i" path="res://player/seal/model/seal_Seal.png" id="2_ihn4m"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_b861g")
+shader_parameter/discard_threshold = 0.1499999966472
+shader_parameter/tex = ExtResource("2_ihn4m")

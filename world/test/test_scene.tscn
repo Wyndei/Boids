@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://bale3wdx00msm"]
+
+[ext_resource type="Environment" uid="uid://cavwmwx35rx3q" path="res://sim3d/env/Def_Environment.tres" id="1_ubpvf"]
+[ext_resource type="Texture2D" uid="uid://iiycyygc1gxd" path="res://world/test/Grid.png" id="2_g4734"]
+[ext_resource type="PackedScene" uid="uid://bj51oc8jpkx1y" path="res://player/seal/seal_controller.tscn" id="3_lys30"]
+[ext_resource type="ArrayMesh" uid="uid://bt07d0d5f8qxg" path="res://sim3d/model/models/Fish.obj" id="4_bxkj1"]
+[ext_resource type="Shader" uid="uid://dkfpwfo2mt8uo" path="res://sim3d/model/materials/FishTest.gdshader" id="5_cxf5b"]
+[ext_resource type="Texture2D" uid="uid://dd604na3puwn7" path="res://sim3d/model/textures/yellowtang.png" id="6_e3xjl"]
+[ext_resource type="Texture2D" uid="uid://mxndtrwdr150" path="res://sim3d/model/textures/tuna.png" id="7_d0dkv"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ubpvf"]
+albedo_texture = ExtResource("2_g4734")
+uv1_triplanar = true
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_txo3v"]
+material = SubResource("StandardMaterial3D_ubpvf")
+size = Vector2(100, 100)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_a6f2c"]
+render_priority = 0
+shader = ExtResource("5_cxf5b")
+shader_parameter/fish_count = 2
+shader_parameter/custom_data = Vector4(0, 1, -0.07, 4.11)
+shader_parameter/tuna_texture = ExtResource("7_d0dkv")
+shader_parameter/tang_texture = ExtResource("6_e3xjl")
+shader_parameter/swim_speed = 1.0
+shader_parameter/rotate_amount = 1.0
+shader_parameter/tail_amount = 1.0
+shader_parameter/tail_pivot = 0.5
+shader_parameter/res = 0.999999977648
+
+[node name="TestScene" type="Node3D" unique_id=2088934564]
+
+[node name="Env" type="Node3D" parent="." unique_id=1259387581]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Env" unique_id=1961856462]
+environment = ExtResource("1_ubpvf")
+
+[node name="Sun" type="DirectionalLight3D" parent="Env" unique_id=204570966]
+transform = Transform3D(0.8858455, 0.29936844, 0.35448033, -0.017162064, -0.74233454, 0.6698097, 0.463663, -0.59943146, -0.6524558, 0, 0, 0)
+
+[node name="Floor" type="MeshInstance3D" parent="." unique_id=262216622]
+mesh = SubResource("PlaneMesh_txo3v")
+
+[node name="SealController" parent="." unique_id=2059417689 instance=ExtResource("3_lys30")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+zoom_bounds = Vector2(0.5, 15)
+
+[node name="TunaS" type="MeshInstance3D" parent="." unique_id=343809139]
+transform = Transform3D(1.535, 0, 0, 0, 1.535, 0, 0, 0, 1.535, 0, 1, -2)
+mesh = ExtResource("4_bxkj1")
+surface_material_override/0 = SubResource("ShaderMaterial_a6f2c")

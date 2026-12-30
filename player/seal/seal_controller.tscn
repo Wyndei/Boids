@@ -1,0 +1,93 @@
+[gd_scene format=3 uid="uid://bj51oc8jpkx1y"]
+
+[ext_resource type="Script" uid="uid://d4isvb7cmu6ot" path="res://player/seal/seal_controller.gd" id="1_4uxyx"]
+[ext_resource type="PackedScene" uid="uid://d2te6i6gcp4f1" path="res://player/seal/model/seal.tscn" id="1_u41td"]
+[ext_resource type="Shader" uid="uid://bt3pu11o43qq2" path="res://player/seal/model/seal.gdshader" id="3_0vu5l"]
+[ext_resource type="Script" uid="uid://cl7xwngelefh0" path="res://player/seal/look_at.gd" id="3_wrg5x"]
+[ext_resource type="Texture2D" uid="uid://cxiulabn2pr2i" path="res://player/seal/model/seal_Seal.png" id="4_gersi"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_gersi"]
+render_priority = 0
+shader = ExtResource("3_0vu5l")
+shader_parameter/fade_dist = 0.1999999955296
+shader_parameter/fade_intensity = 7.999999821184
+shader_parameter/tex = ExtResource("4_gersi")
+
+[sub_resource type="BoxMesh" id="BoxMesh_txo3v"]
+size = Vector3(0.1, 0.1, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_mr2jl"]
+size = Vector3(0.1, 0.1, 0.1)
+
+[node name="SealController" type="CharacterBody3D" unique_id=2059417689 node_paths=PackedStringArray("cam_pivot", "cam_arm_pivot", "cam_arm", "cam_offset", "camera", "seal_chain")]
+script = ExtResource("1_4uxyx")
+cam_pivot = NodePath("CamPivot")
+cam_arm_pivot = NodePath("CamPivot/CamArmPivot")
+cam_arm = NodePath("CamPivot/CamArmPivot/CamArm")
+cam_offset = NodePath("CamPivot/CamArmPivot/CamArm/CamOffset")
+camera = NodePath("CamPivot/CamArmPivot/CamArm/CamOffset/Camera")
+mouse_sensitivity = 0.05
+mouse_zoom_step = 0.5
+seal_chain = NodePath("seal/SealRig/Skeleton3D/SealChain")
+
+[node name="seal" parent="." unique_id=914847987 instance=ExtResource("1_u41td")]
+
+[node name="Seal" parent="seal/SealRig/Skeleton3D" parent_id_path=PackedInt32Array(914847987, 429418326) index="0" unique_id=119450090]
+blend_shapes/Swimming = 1.0
+surface_material_override/0 = SubResource("ShaderMaterial_gersi")
+
+[node name="SealChain" parent="seal/SealRig/Skeleton3D" parent_id_path=PackedInt32Array(914847987, 429418326) index="1" unique_id=76796412]
+head_bone = 8
+neck_bone = 7
+torso_bone = 0
+turn_speed = 6.0
+chain_speed = 20.0
+global_rots_buffer = Array[Quaternion]([Quaternion(-5.338506e-08, 0.7071063, 0.7071063, 5.338505e-08), Quaternion(-5.3385094e-08, 0.7071068, 0.7071068, 5.338509e-08), Quaternion(-5.33851e-08, 0.7071068, 0.7071068, 5.3385094e-08), Quaternion(-5.3385094e-08, 0.7071069, 0.70710665, 5.3385083e-08), Quaternion(-6.7082254e-08, 0.6527693, 0.75755674, 4.0762217e-08), Quaternion(-3.5973602e-09, 0.65702456, 0.7538692, 9.607276e-08), Quaternion(5.093266e-08, 0.67632854, 0.7366001, 1.4888789e-07)])
+
+[node name="SealLookNeck" parent="seal/SealRig/Skeleton3D" parent_id_path=PackedInt32Array(914847987, 429418326) index="2" unique_id=1252877072]
+target_node = NodePath("../../../../CamPivot/CamArmPivot/LookAt")
+bone_name = "Neck"
+bone = 7
+origin_from = 1
+origin_bone_name = ""
+origin_bone = -1
+transition_type = 1
+primary_limit_angle = 0.5857325
+secondary_limit_angle = 1.5707964
+
+[node name="SealLookHead" parent="seal/SealRig/Skeleton3D" parent_id_path=PackedInt32Array(914847987, 429418326) index="3" unique_id=94653479]
+target_node = NodePath("../../../../CamPivot/CamArmPivot/LookAt")
+transition_type = 1
+primary_limit_angle = 0.5235988
+secondary_limit_angle = 1.5707964
+
+[node name="ModifierBoneTarget3D" type="ModifierBoneTarget3D" parent="seal/SealRig/Skeleton3D" parent_id_path=PackedInt32Array(914847987, 429418326) index="4" unique_id=944482211]
+transform = Transform3D(-1, -6.986699e-08, 1.299698e-07, -1.0468693e-07, -0.2848214, -0.9585806, 1.0399132e-07, -0.9585806, 0.2848214, 6.5290834e-08, 0.13518538, -0.22751078)
+bone_name = "Head"
+bone = 8
+
+[node name="Hat" type="MeshInstance3D" parent="seal/SealRig/Skeleton3D/ModifierBoneTarget3D" unique_id=690851318]
+transform = Transform3D(1, -7.1054274e-15, -4.32987e-15, 0, 1, 9.313226e-10, -4.2743586e-15, 0, 1, -4.0516866e-08, 0.14770024, -0.1944784)
+mesh = SubResource("BoxMesh_txo3v")
+
+[node name="CamPivot" type="Node3D" parent="." unique_id=327342552]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14870661, -0.24212185)
+
+[node name="CamArmPivot" type="Node3D" parent="CamPivot" unique_id=421436856]
+
+[node name="LookAt" type="MeshInstance3D" parent="CamPivot/CamArmPivot" unique_id=323888723 node_paths=PackedStringArray("cam_pivot", "look_neck", "look_head")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.3994907, -0.9999999)
+visible = false
+mesh = SubResource("BoxMesh_mr2jl")
+script = ExtResource("3_wrg5x")
+cam_pivot = NodePath("../..")
+look_neck = NodePath("../../../seal/SealRig/Skeleton3D/SealLookNeck")
+look_head = NodePath("../../../seal/SealRig/Skeleton3D/SealLookHead")
+
+[node name="CamArm" type="SpringArm3D" parent="CamPivot/CamArmPivot" unique_id=1847750868]
+
+[node name="CamOffset" type="Node3D" parent="CamPivot/CamArmPivot/CamArm" unique_id=406918782]
+
+[node name="Camera" type="Camera3D" parent="CamPivot/CamArmPivot/CamArm/CamOffset" unique_id=1194597727]
+
+[editable path="seal"]
